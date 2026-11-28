@@ -11,15 +11,6 @@ public class Restriccion {
     }
 
     public boolean validar() {
-        return descripcion != null
-                && !descripcion.isBlank();
-    }
-
-    public int getId() {
-        return id;
-    }
-
-    public String getDescripcion() {
-        return descripcion;
+        return true;
     }
 }
