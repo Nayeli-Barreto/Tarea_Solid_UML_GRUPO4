@@ -4,33 +4,37 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Paquete implements IServicio {
-    private String nombrePaquete;
-    private List<IServicio> servicios;
 
-    public Paquete(String nombrePaquete) {
-        this.nombrePaquete = nombrePaquete;
-        this.servicios = new ArrayList<>();
+    private int id;
+    private String nombre;
+    private String tipo;
+    private double descuento;
+    private List<IServicio> servicios = new ArrayList<>();
+
+    public Paquete(int id, String nombre, String tipo, double descuento) {
+        this.id = id;
+        this.nombre = nombre;
+        this.tipo = tipo;
+        this.descuento = descuento;
     }
 
     public void agregarServicio(IServicio servicio) {
-        this.servicios.add(servicio);
+        servicios.add(servicio);
     }
 
     @Override
     public double calcularPrecio() {
-        double total = 0.0;
-        for (IServicio servicio : servicios) {
-            total += servicio.calcularPrecio();
+        double total = 0;
+        for (IServicio s : servicios) {
+            total += s.calcularPrecio();
         }
-  
-        return total * 0.90;
+        return total * (1 - descuento);
     }
 
     @Override
     public boolean verificarDisponibilidad() {
-        System.out.println(">>> [Paquete: " + nombrePaquete + "] Verificando disponibilidad de los servicios agrupados...");
-        for (IServicio servicio : servicios) {
-            if (!servicio.verificarDisponibilidad()) {
+        for (IServicio s : servicios) {
+            if (!s.verificarDisponibilidad()) {
                 return false;
             }
         }
@@ -39,24 +43,6 @@ public class Paquete implements IServicio {
 
     @Override
     public String obtenerDescripcion() {
-        StringBuilder desc = new StringBuilder("Paquete: " + nombrePaquete + " (Contiene: ");
-        for (IServicio servicio : servicios) {
-            desc.append("[").append(servicio.obtenerDescripcion()).append("] ");
-        }
-        desc.append(")");
-        return desc.toString();
-    }
-
-
-    public String getNombrePaquete() {
-        return nombrePaquete;
-    }
-
-    public void setNombrePaquete(String nombrePaquete) {
-        this.nombrePaquete = nombrePaquete;
-    }
-
-    public List<IServicio> getServicios() {
-        return servicios;
+        return "Paquete " + nombre + " (" + servicios.size() + " servicios)";
     }
 }
