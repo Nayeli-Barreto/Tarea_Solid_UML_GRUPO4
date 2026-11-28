@@ -1,120 +1,97 @@
-
 package com.petdaycare.reserva;
 
+import com.petdaycare.centro.Centro;
 import com.petdaycare.mascota.Mascota;
+import com.petdaycare.notificaciones.INotificacion;
 import com.petdaycare.pagos.IMetodoPago;
 import com.petdaycare.servicios.IServicio;
-
-import java.time.LocalDate;
-import java.util.ArrayList;
+import com.petdaycare.usuarios.Usuario;
+import java.util.Date;
 import java.util.List;
 
 public class Reserva {
 
-    private String idReserva;
-    private Mascota mascota;
-    private LocalDate fecha;
-    private List<IServicio> servicios;
-    private IMetodoPago metodoPago;
-    private EstadoReserva estado;
+    private String id;
+    private Date fechaInicio = new Date();
+    private Date fechaFin = new Date();
+    private EstadoReserva estadoReserva = EstadoReserva.DISPONIBLE;
+    private INotificacion notificador;   
+    private IMetodoPago metodoPago;   
+    private boolean esRecurrente;
     private FrecuenciaReserva frecuencia;
+    private Usuario usuario;
+    private Centro centro;
+    private List<Mascota> mascotas;
+    private List<IServicio> servicios;
 
-    public Reserva(ReservaBuilder builder) {
-        this.idReserva = builder.getIdReserva();
-        this.mascota = builder.getMascota();
-        this.fecha = builder.getFecha();
-        this.servicios = new ArrayList<>(builder.getServicios());
-        this.metodoPago = builder.getMetodoPago();
-        this.estado = builder.getEstado();
-        this.frecuencia = builder.getFrecuencia();
+    public Reserva(String id, Usuario usuario, Centro centro, List<Mascota> mascotas,
+                   List<IServicio> servicios, IMetodoPago metodoPago, INotificacion notificador) {
+        this.id = id;
+        this.usuario = usuario;
+        this.centro = centro;
+        this.mascotas = mascotas;
+        this.servicios = servicios;
+        this.metodoPago = metodoPago;
+        this.notificador = notificador;
+    }
+
+    public boolean confirmar() {
+        if (estadoReserva != EstadoReserva.EN_ESPERA) {
+            return false;
+        }
+        boolean aprobado = metodoPago.procesarPago(calcularMonto());
+        if (!aprobado) {
+            return false; 
+        }
+        centro.ocuparCupo(this);
+        estadoReserva = EstadoReserva.CONFIRMADO;
+        notificador.enviar(usuario, "Reserva " + id + " confirmada");
+        return true;
+    }
+
+    public void cancelar() {
+        if (estadoReserva == EstadoReserva.CONFIRMADO) {
+            return; 
+        }
+        estadoReserva = EstadoReserva.CANCELADO;
+        centro.liberarCupo(this);
     }
 
     public double calcularMonto() {
         double total = 0;
-
-        for (IServicio servicio : servicios) {
-            total += servicio.calcularPrecio();
+        for (IServicio s : servicios) {
+            total += s.calcularPrecio();
         }
-
-        return total;
+        return total * mascotas.size();
     }
 
-    public void confirmar() {
-
-        if (servicios.isEmpty()) {
-            System.out.println("No hay servicios asignados.");
-            return;
-        }
-
-        for (IServicio servicio : servicios) {
-            if (!servicio.verificarDisponibilidad()) {
-                System.out.println(
-                    "Servicio no disponible: "
-                    + servicio.obtenerDescripcion()
-                );
-                return;
-            }
-        }
-
-        if (metodoPago == null) {
-            System.out.println(
-                "No se ha seleccionado un método de pago."
-            );
-            return;
-        }
-
-        double total = calcularMonto();
-
-        if (metodoPago.procesarPago(total)) {
-            estado = EstadoReserva.CONFIRMADO;
-
-            System.out.println(
-                "Reserva " + idReserva
-                + " confirmada para " + mascota.getNombre()
-            );
-        } else {
-            System.out.println("El pago no pudo procesarse.");
-        }
+    public void programarRecurrencia(FrecuenciaReserva frecuencia) {
+        this.esRecurrente = true;
+        this.frecuencia = frecuencia;
     }
 
-    public void cancelar() {
-        estado = EstadoReserva.CANCELADO;
-        System.out.println("Reserva " + idReserva + " cancelada.");
+    public String obtenerResumen() {
+        return "Reserva " + id + ": " + mascotas.size() + " mascota(s), total $" + calcularMonto();
     }
 
-    public void programarRecurrencia() {
-        if (frecuencia != FrecuenciaReserva.UNICA) {
-            System.out.println(
-                "Reserva programada con frecuencia: " + frecuencia
-            );
-        }
+    public boolean modificarSeleccion(List<IServicio> nuevosServicios) {
+        this.servicios = nuevosServicios;
+        return true;
     }
 
-    public String getIdReserva() {
-        return idReserva;
+    public String getId() {
+        return id;
     }
 
-    public Mascota getMascota() {
-        return mascota;
+    public List<Mascota> getMascotas() {
+        return mascotas;
     }
 
-    public LocalDate getFecha() {
-        return fecha;
+    public EstadoReserva getEstadoReserva() {
+        return estadoReserva;
     }
 
-    public List<IServicio> getServicios() {
-        return new ArrayList<>(servicios);
-    }
-
-    public IMetodoPago getMetodoPago() {
-        return metodoPago;
-    }
-
-    public EstadoReserva getEstado() {
-        return estado;
-    }
-
-    public FrecuenciaReserva getFrecuencia() {
-        return frecuencia;
+    public void setEstadoReserva(EstadoReserva estadoReserva) {
+        this.estadoReserva = estadoReserva;
     }
 }
