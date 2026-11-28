@@ -1,10 +1,13 @@
 package com.petdaycare.centro;
 
+import com.petdaycare.reserva.EstadoReserva;
 import com.petdaycare.reserva.Reserva;
 import com.petdaycare.servicios.IServicio;
 import com.petdaycare.usuarios.Cuidador;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class Centro {
 
@@ -13,33 +16,24 @@ public class Centro {
     private String direccion;
     private int capacidad;
     private String horario;
-
-    private List<IServicio> servicios;
-    private List<Cuidador> cuidadores;
-    private List<Reserva> reservas;
-
+    private List<IServicio> servicios = new ArrayList<>();
+    private List<Cuidador> cuidadores = new ArrayList<>();
+    private List<Restriccion> restricciones = new ArrayList<>();
+    private Map<String, Object> configuracion = new HashMap<>();
+    private IVerificadorDisponibilidad verificador;
     private PoliticaCancelacion politicaCancelacion;
 
-    public Centro(int id, String nombre, String direccion,
-                  int capacidad,
-                  PoliticaCancelacion politicaCancelacion) {
-
+    public Centro(int id, String nombre, String direccion, int capacidad, IVerificadorDisponibilidad verificador, PoliticaCancelacion politicaCancelacion) {
         this.id = id;
         this.nombre = nombre;
         this.direccion = direccion;
         this.capacidad = capacidad;
+        this.verificador = verificador;
         this.politicaCancelacion = politicaCancelacion;
-
-        this.horario = "No establecido";
-        this.servicios = new ArrayList<>();
-        this.cuidadores = new ArrayList<>();
-        this.reservas = new ArrayList<>();
     }
 
     public void agregarServicio(IServicio servicio) {
-        if (servicio != null) {
-            servicios.add(servicio);
-        }
+        servicios.add(servicio);
     }
 
     public void eliminarServicio(IServicio servicio) {
@@ -47,132 +41,73 @@ public class Centro {
     }
 
     public void agregarCuidador(Cuidador cuidador) {
-        if (cuidador != null) {
-            cuidadores.add(cuidador);
-        }
+        cuidadores.add(cuidador);
     }
 
-    public void registrarReserva(Reserva reserva) {
-        if (reserva != null) {
-            reservas.add(reserva);
-        }
-    }
-
-    public boolean verificarDisponibilidad() {
-        long reservasActivas = reservas.stream()
-            .filter(r -> r.getEstado() != null
-                && r.getEstado() != com.petdaycare.reserva.EstadoReserva.CANCELADO)
-            .count();
-
-        return reservasActivas < capacidad;
+    public boolean verificarDisponibilidad(Reserva reserva) {
+        return verificador.verificar(reserva);
     }
 
     public void actualizarHorario(String horario) {
-        if (horario != null && !horario.isBlank()) {
-            this.horario = horario;
+        this.horario = horario;
+    }
+
+    public boolean validarRestricciones(Reserva reserva) {
+        for (Restriccion r : restricciones) {
+            if (!r.validar()) {
+                return false;
+            }
         }
+        return true;
     }
 
-    public int getId() {
-        return id;
+    public boolean bloquearCupo(Reserva reserva) {
+        reserva.setEstadoReserva(EstadoReserva.EN_ESPERA); 
+        return true;
     }
 
-    public String getNombre() {
-        return nombre;
+    public void ocuparCupo(Reserva reserva) {
+        System.out.println("Cupo ocupado para la reserva " + reserva.getId()); 
     }
 
-    public String getDireccion() {
-        return direccion;
+    public void liberarCupo(Reserva reserva) {
+        System.out.println("Cupo liberado de la reserva " + reserva.getId()); 
     }
 
-    public int getCapacidad() {
-        return capacidad;
+    public void asignarPersonal(Incidente incidente) {
+        System.out.println("Incidente asignado al personal del centro"); 
     }
 
-    public String getHorario() {
-        return horario;
+    public Map<String, Object> consultarConfiguracion() {
+        return configuracion;
     }
 
-    public List<IServicio> getServicios() {
-        return new ArrayList<>(servicios);
-    }
-
-    public List<Cuidador> getCuidadores() {
-        return new ArrayList<>(cuidadores);
-    }
-
-    public PoliticaCancelacion getPoliticaCancelacion() {
-        return politicaCancelacion;
-    }
-
-    private final List<Promocion> promociones = new ArrayList<>();
-private final List<Restriccion> restricciones = new ArrayList<>();
-
-public void agregarPromocion(Promocion promocion) {
-    if (promocion == null
-            || !Double.isFinite(promocion.getDescuento())
-            || promocion.getDescuento() < 0
-            || promocion.getDescuento() > 100) {
-        throw new IllegalArgumentException("Promoción inválida.");
-    }
-
-    boolean existe = promociones.stream()
-            .anyMatch(p -> p.getId() == promocion.getId());
-
-    if (!existe) {
-        promociones.add(promocion);
-    }
-}
-
-    public void agregarRestriccion(Restriccion restriccion) {
-        if (restriccion == null || !restriccion.validar()) {
-            throw new IllegalArgumentException("Restricción inválida.");
+    public List<String> validarConfiguracion(Map<String, Object> datos) {
+        List<String> errores = new ArrayList<>();
+        Object precio = datos.get("precio");
+        if (precio instanceof Number && ((Number) precio).doubleValue() < 0) {
+            errores.add("El precio no puede ser negativo");
         }
-
-        boolean existe = restricciones.stream()
-                .anyMatch(r -> r.getId() == restriccion.getId());
-
-        if (!existe) {
-            restricciones.add(restriccion);
+        Object cap = datos.get("capacidad");
+        if (cap instanceof Number && ((Number) cap).intValue() <= 0) {
+            errores.add("La capacidad debe ser mayor a cero");
         }
+        return errores;
     }
 
-    public void configurarPolitica(PoliticaCancelacion politica) {
-        if (politica == null) {
-            throw new IllegalArgumentException("La política es obligatoria.");
-        }
-
-        politicaCancelacion = politica;
+    public boolean guardarConfiguracion(Map<String, Object> datos) {
+        configuracion.putAll(datos);
+        return true;
     }
 
-    public void reemplazarServicio(IServicio anterior, IServicio nuevo) {
-        if (nuevo == null
-                || !Double.isFinite(nuevo.calcularPrecio())
-                || nuevo.calcularPrecio() < 0
-                || capacidad <= 0) {
-            throw new IllegalArgumentException(
-                    "Precio o capacidad inválidos.");
+    public boolean desactivarServicio(int idServicio, boolean confirmado) {
+        if (tieneReservasFuturas(idServicio) && !confirmado) {
+            return false; 
         }
-
-        if (anterior != null && !servicios.contains(anterior)) {
-            throw new IllegalArgumentException(
-                    "El servicio anterior no pertenece al centro.");
-        }
-
-        if (anterior != null) {
-            servicios.remove(anterior);
-        }
-
-        if (!servicios.contains(nuevo)) {
-            servicios.add(nuevo);
-        }
+        return true; 
     }
 
-    public List<Promocion> getPromociones() {
-        return new ArrayList<>(promociones);
-    }
-
-    public List<Restriccion> getRestricciones() {
-        return new ArrayList<>(restricciones);
+    public boolean tieneReservasFuturas(int idServicio) {
+        return false; 
     }
 }
