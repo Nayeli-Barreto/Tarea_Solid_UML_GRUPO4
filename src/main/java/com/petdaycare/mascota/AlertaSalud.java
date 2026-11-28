@@ -1,22 +1,31 @@
 package com.petdaycare.mascota;
 
-public class AlertaSalud {
-    private String descripcion;
-    private String nivelUrgencia; 
+import java.util.Date;
 
-    public AlertaSalud(String descripcion, String nivelUrgencia) {
+public class AlertaSalud {
+
+    private int id;
+    private String tipo;
+    private String descripcion;
+    private Date fecha;
+    private boolean atendida;
+
+    public AlertaSalud(int id, String tipo, String descripcion) {
+        this.id = id;
+        this.tipo = tipo;
         this.descripcion = descripcion;
-        this.nivelUrgencia = nivelUrgencia;
     }
 
-    public String getDescripcion() { return descripcion; }
-    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+    public void registrar() {
+        this.fecha = new Date();
+        System.out.println("Alerta de salud registrada: " + tipo);
+    }
 
-    public String getNivelUrgencia() { return nivelUrgencia; }
-    public void setNivelUrgencia(String nivelUrgencia) { this.nivelUrgencia = nivelUrgencia; }
+    public void marcarAtendida() {
+        this.atendida = true;
+    }
 
-    @Override
-    public String toString() {
-        return "AlertaSalud{" + "descripcion='" + descripcion + '\'' + ", nivelUrgencia='" + nivelUrgencia + '\'' + '}';
+    public boolean isAtendida() {
+        return atendida;
     }
 }
