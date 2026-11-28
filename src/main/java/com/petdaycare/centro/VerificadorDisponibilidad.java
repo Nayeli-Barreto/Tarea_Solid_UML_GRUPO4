@@ -1,28 +1,33 @@
 package com.petdaycare.centro;
 
+import com.petdaycare.reserva.EstadoReserva;
 import com.petdaycare.reserva.Reserva;
-import com.petdaycare.servicios.IServicio;
+import java.util.Date;
 
-public class VerificadorDisponibilidad
-        implements IVerificadorDisponibilidad {
+public class VerificadorDisponibilidad implements IVerificadorDisponibilidad {
+
+    private int id;
+    private Date fecha = new Date();
+    private int cuposDisponibles;
+    private int personalDisponible;
+    private EstadoReserva estado = EstadoReserva.DISPONIBLE;
+
+    public VerificadorDisponibilidad(int id, int cuposDisponibles, int personalDisponible) {
+        this.id = id;
+        this.cuposDisponibles = cuposDisponibles;
+        this.personalDisponible = personalDisponible;
+    }
 
     @Override
     public boolean verificar(Reserva reserva) {
+        return hayCupos() && cuposDisponibles >= reserva.getMascotas().size();
+    }
 
-        if (reserva == null
-                || reserva.getServicios() == null
-                || reserva.getServicios().isEmpty()) {
-            return false;
-        }
+    public boolean hayCupos() {
+        return cuposDisponibles > 0 && personalDisponible > 0;
+    }
 
-        for (IServicio servicio : reserva.getServicios()) {
-
-            if (servicio == null
-                    || !servicio.verificarDisponibilidad()) {
-                return false;
-            }
-        }
-
-        return true;
+    public void actualizarCupos() {
+        cuposDisponibles--;
     }
 }
