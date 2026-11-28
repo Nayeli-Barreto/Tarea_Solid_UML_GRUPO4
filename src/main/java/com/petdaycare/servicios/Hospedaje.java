@@ -1,34 +1,25 @@
 package com.petdaycare.servicios;
 
 public class Hospedaje implements IServicio {
-    private int dias;
-    private double tarifaDiaria;
 
-    public Hospedaje(int dias, double tarifaDiaria) {
-        this.dias = dias;
-        this.tarifaDiaria = tarifaDiaria;
+    private double precio;
+
+    public Hospedaje(double precio) {
+        this.precio = precio;
     }
 
     @Override
     public double calcularPrecio() {
-        return dias * tarifaDiaria;
+        return precio;
     }
 
     @Override
     public boolean verificarDisponibilidad() {
-        System.out.println(">>> [Hospedaje] Verificando habitaciones/cubículos disponibles...");
-        return true; 
+        return true; // logica minima: se asume disponible
     }
 
     @Override
     public String obtenerDescripcion() {
-        return "Servicio de Hospedaje por " + dias + " días.";
+        return "Hospedaje por noches";
     }
-
-    
-    public int getDias() { return dias; }
-    public void setDias(int dias) { this.dias = dias; }
-
-    public double getTarifaDiaria() { return tarifaDiaria; }
-    public void setTarifaDiaria(double tarifaDiaria) { this.tarifaDiaria = tarifaDiaria; }
 }
