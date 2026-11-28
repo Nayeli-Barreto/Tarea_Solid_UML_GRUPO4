@@ -15,7 +15,7 @@ public class Paseo implements IServicio {
 
     @Override
     public boolean verificarDisponibilidad() {
-        return true; // logica minima: se asume disponible
+        return true;
     }
 
     @Override
