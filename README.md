@@ -4,4 +4,4 @@ Prototipo en Java del sistema PetDayCare (Tarea 1 – Diseño de Software, ESPOL
 
 **Integrantes:** Brito Candelario Harrison, Castillo Colamarco Juney, Barreto Bravo Nayeli, Soto Ramos Justin.
 
-**Nota:** prototipo con lógica mínima: pagos, disponibilidad y notificaciones son simulados.
+**Nota:** Los metodos tienen logica minima o simulada.
