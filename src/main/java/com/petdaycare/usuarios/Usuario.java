@@ -1,118 +1,102 @@
 package com.petdaycare.usuarios;
 
+import com.petdaycare.centro.Centro;
+import com.petdaycare.centro.Incidente;
 import com.petdaycare.mascota.Mascota;
-import com.petdaycare.reserva.IReservaBuilder;
+import com.petdaycare.notificaciones.INotificacion;
+import com.petdaycare.pagos.IMetodoPago;
 import com.petdaycare.reserva.Reserva;
+import com.petdaycare.servicios.IServicio;
 import java.util.ArrayList;
 import java.util.List;
 
 public class Usuario extends UsuarioSistema {
 
-    protected String correo;
-    protected String telefono;
-    private Reserva reservaSeleccionada;
-    private List<Reserva> reservas;
-    private final List<Mascota> mascotas = new ArrayList<>();
+    private String correo;
+    private String telefono;
+    private List<Mascota> mascotas = new ArrayList<>();
+    private List<Reserva> reservas = new ArrayList<>();
 
-    public Usuario(int id, String nombre,String correo, String telefono) {
-
+    public Usuario(int id, String nombre, String correo, String telefono) {
         super(id, nombre);
-
         this.correo = correo;
         this.telefono = telefono;
-        this.reservas = new ArrayList<>();
     }
 
-    public void registrarMascota(Mascota mascota) {
-    if (mascota == null) {
-        throw new IllegalArgumentException("La mascota es obligatoria.");
-    }
-
-    boolean registrada = mascotas.stream()
-            .anyMatch(m -> m.getId() == mascota.getId());
-
-    if (registrada) {
-        System.out.println("La mascota ya está registrada.");
-        return;
-    }
-
-    mascotas.add(mascota);
-    }
-
-    public Reserva crearReserva(IReservaBuilder constructor) {
-        if (constructor == null) {
-            throw new IllegalArgumentException(
-                    "Se requieren los datos de la reserva.");
+    // Secuencia "Registrar Mascota"
+    public Mascota registrarMascota(Mascota datos) {
+        List<String> errores = validarDatosMascota(datos);
+        if (!errores.isEmpty()) {
+            return null;
         }
-
-        Reserva reserva = constructor.build();
-
-        if (reserva == null) {
-            throw new IllegalStateException(
-                    "No se pudo construir la reserva.");
+        Mascota existente = buscarMascotaRegistrada(datos);
+        if (existente != null) {
+            return existente;
         }
+        vincularMascota(datos);
+        return datos;
+    }
 
-        agregarReserva(reserva);
+    public List<String> validarDatosMascota(Mascota datos) {
+        List<String> errores = new ArrayList<>();
+        if (datos == null || datos.getNombre() == null || datos.getNombre().isEmpty()) {
+            errores.add("Falta el nombre de la mascota");
+        }
+        return errores;
+    }
+
+    public Mascota buscarMascotaRegistrada(Mascota datos) {
+        for (Mascota m : mascotas) {
+            if (m.getNombre().equalsIgnoreCase(datos.getNombre())) {
+                return m;
+            }
+        }
+        return null;
+    }
+
+    public void vincularMascota(Mascota mascota) {
+        mascotas.add(mascota);
+    }
+
+    // Secuencia "Reservar Servicio"
+    public Reserva crearReserva(Centro centro, List<Mascota> mascotasReserva, List<IServicio> servicios,
+                                IMetodoPago metodoPago, INotificacion notificador) {
+        Reserva reserva = new Reserva("RES-" + (reservas.size() + 1), this, centro,
+                mascotasReserva, servicios, metodoPago, notificador);
+        if (!centro.validarRestricciones(reserva)) {
+            return null;
+        }
+        if (!centro.verificarDisponibilidad(reserva)) {
+            return null;
+        }
+        if (!centro.bloquearCupo(reserva)) {
+            return null;
+        }
+        reservas.add(reserva);
         return reserva;
     }
 
-    public void cancelarReserva() {
-    if (reservaSeleccionada == null) {
-        throw new IllegalStateException("Seleccione una reserva.");
+    public void cancelarReserva(Reserva reserva) {
+        reserva.cancelar();
     }
 
-    reservaSeleccionada.cancelar();
-    reservaSeleccionada = null;
-    }
-
-    public void reportarIncidente() {
-        System.out.println(
-            ">>> [PetDayCare] Reportando incidente..."
-        );
-    }
-
-    public void reportarIncidente(String descripcion) {
-        System.out.println(
-            ">>> [Incidente Reportado]: " + descripcion
-        );
+    // Secuencia "Atender Reporte / Incidente"
+    public Incidente reportarIncidente(Centro centro, Reserva reserva, String descripcion) {
+        Incidente incidente = new Incidente(1, reserva, descripcion);
+        incidente.reportar();
+        centro.asignarPersonal(incidente);
+        return incidente;
     }
 
     public List<Reserva> consultarReservas() {
-        System.out.println(
-            ">>> [PetDayCare] Consultando reservas activas..."
-        );
-
-        return new ArrayList<>(reservas);
-    }
-
-    public void agregarReserva(Reserva reserva) {
-        if (reserva != null) {
-            reservas.add(reserva);
-        }
+        return reservas;
     }
 
     public String getCorreo() {
         return correo;
     }
 
-    public void setCorreo(String correo) {
-        this.correo = correo;
-    }
-
     public String getTelefono() {
         return telefono;
-    }
-
-    public void setTelefono(String telefono) {
-        this.telefono = telefono;
-    }
-
-    public void seleccionarReserva(Reserva reserva) {
-    if (reserva == null || !reservas.contains(reserva)) {
-        throw new IllegalArgumentException(
-                "La reserva no pertenece al usuario.");
-    }
-
-    reservaSeleccionada = reserva;
     }
 }
